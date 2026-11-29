@@ -1434,7 +1434,7 @@ ln('— Hồn Hoàn · Hồn Kỹ dung hợp —');for(let i=0;i<6;i++){const r=
 function save(){if(!go||!p)return;try{localStorage.setItem('dldl5',JSON.stringify({sp:p.sp,L:p.L,xp:p.xp,rings:p.rings,inv:p.inv,binv:p.binv,bones:p.bones,ext:p.ext,el:p.el,hoang:p.hoang,alt:p.alt,ch:p.ch,met:p.met,kb:p.kb,kw:p.kw,ov:p.ov,qa:p.qa,qd:p.qd,qn:p.qn,ht:p.ht,sc:p.sc,ti:p.ti,te:p.te,cu:p.cu,qi:p.qi,herb:p.herb,pill:p.pill,dg:p.dg,x:DG?DG.bx:p.x,y:DG?DG.by:p.y,sd:SD}))}catch(e){}}setInterval(save,4000);
 let sv0=null;try{sv0=JSON.parse(localStorage.getItem('dldl5')||localStorage.getItem('dldl4')||localStorage.getItem('dldl3'))}catch(e){}if(sv0){const d=document.createElement('div');d.className='cd';d.innerHTML='<b>▶ Tiếp tục</b><br>'+SP[sv0.sp].n+' · Lv.'+sv0.L;d.onclick=()=>start(sv0.sp,sv0);menu.insertBefore(d,menu.children[2])}
 (function(){const cont=sv0?[...menu.querySelectorAll('.cd')].find(d=>d.textContent.indexOf('▶')==0):null;
-menu.innerHTML='<div id="stone"><span>Thức Tỉnh</span></div><p>Chạm vào viên đá để thức tỉnh Võ Hồn ngẫu nhiên · WASD/Mũi tên: di chuyển · J/Chuột: đánh (bấm chuột vào quái để khóa mục tiêu) · 1-5: Hồn Kỹ (5 = Dung Hợp) · N: Danh Hiệu/Tu Luyện · F/G: đan dược · B/E: Ba lô · Q: đổi Võ Hồn · C: nhân vật · R: Chân Thân (Lv70) · 🕹 bật/tắt Analog · ⚙ chỉnh bố trí nút · 🤖 AUTO (phím T): tự treo máy · 🎯 (phím Y): săn Tất cả/Tinh Anh/Boss · Auto Nhiệm Vụ (phím U / nút trên thanh nhiệm vụ) · 📜 thanh nhiệm vụ bên trái</p>';
+//menu.innerHTML='<div id="stone"><span>Thức Tỉnh</span></div><p>Chạm vào viên đá để thức tỉnh Võ Hồn ngẫu nhiên · WASD/Mũi tên: di chuyển · J/Chuột: đánh (bấm chuột vào quái để khóa mục tiêu) · 1-5: Hồn Kỹ (5 = Dung Hợp) · N: Danh Hiệu/Tu Luyện · F/G: đan dược · B/E: Ba lô · Q: đổi Võ Hồn · C: nhân vật · R: Chân Thân (Lv70) · 🕹 bật/tắt Analog · ⚙ chỉnh bố trí nút · 🤖 AUTO (phím T): tự treo máy · 🎯 (phím Y): săn Tất cả/Tinh Anh/Boss · Auto Nhiệm Vụ (phím U / nút trên thanh nhiệm vụ) · 📜 thanh nhiệm vụ bên trái</p>';
 menu.querySelector('#stone').onclick=awaken;menu.querySelector('p').innerHTML+=' · H: ⚡ Hấp thụ nhanh · AUTO tự chọn bãi quái theo cấp · Bí Cảnh Lv.10 ở Bảng Phó Bản (Lv.9)';if(cont)menu.appendChild(cont)})();
 UIEL.au=$('au');UIEL.am=$('am');UIEL.tib=$('tib');$('tib').onclick=tiToggle;$('am').onclick=cycAM;updAu();UIEL.qb=$('qb');$('au').onclick=togAuto;for(const k in UIEL)drag(UIEL[k],k);drag(st,'st');applyUI();
 $('ed').onclick=togEdit;$('edd').onclick=togEdit;
@@ -1987,4 +1987,18 @@ console.log('✅ Hệ thống Map 22 độc lập đã sẵn sàng!');
 console.log('✅ 66 Hồn Thú + 50 Kỹ Năng + VFX mới đã tích hợp!');
 console.log('✅ Hệ thống Dash đã bị xóa hoàn toàn!');
 console.log('✅ Nghi thức + Chứng nhận đã kích hoạt!');
+// ==========================================
+// FIX LỖI KẸT MENU - TỰ ĐỘNG VÀO GAME
+// ==========================================
+setTimeout(() => {
+    // Ẩn menu
+    const menuEl = document.getElementById('m');
+    if (menuEl) menuEl.style.display = 'none';
+    
+    // Khởi tạo game trực tiếp với Võ Hồn ngẫu nhiên (ví dụ: 0 - Lam Ngân Thảo)
+    // Gọi hàm start mới (đã được ghi đè ở Phần 4)
+    if (typeof start === 'function') {
+        start(0); // 0 là ID Võ Hồn, bạn có thể đổi thành số khác
+    }
+}, 100);
 </script></body></html>
