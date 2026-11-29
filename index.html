@@ -1988,23 +1988,27 @@ console.log('✅ 66 Hồn Thú + 50 Kỹ Năng + VFX mới đã tích hợp!');
 console.log('✅ Hệ thống Dash đã bị xóa hoàn toàn!');
 console.log('✅ Nghi thức + Chứng nhận đã kích hoạt!');
 // ==========================================
-// FIX LỖI KẸT MENU (TẬN GỐC) - ÉP VÀO GAME NGAY LẬP TỨC
+// FIX LỖI KẸT MENU - GHI ĐÈ NÚT VÀ TỰ ĐỘNG VÀO GAME
 // ==========================================
-window.addEventListener('load', () => {
-    // 1. Ẩn cái menu chọn Võ Hồn đi
-    const menuEl = document.getElementById('m');
-    if (menuEl) {
-        menuEl.style.display = 'none';
-        menuEl.innerHTML = ''; // Xóa sạch nội dung bên trong menu
-    }
+(function() {
+    // Đợi 0.5 giây cho toàn bộ DOM và script cũ load xong
+    setTimeout(() => {
+        // 1. Ép ẩn menu
+        const menuEl = document.getElementById('m');
+        if (menuEl) {
+            menuEl.style.display = 'none';
+        }
 
-    // 2. Gọi hàm start() để vào thẳng game với Võ Hồn Lam Ngân Thảo (ID = 0)
-    // (Hàm start này đã được ghi đè ở Phần 4 nên sẽ load Map mới)
-    if (typeof start === 'function') {
-        start(0); 
-    } else {
-        console.error("Lỗi: Không tìm thấy hàm start!");
-    }
-});
+        // 2. Ghi đè sự kiện click vào các nút trong menu để không bị lỗi
+        document.querySelectorAll('.cd').forEach(btn => {
+            btn.onclick = null; 
+        });
+
+        // 3. Tự động vào game
+        if (typeof start === 'function') {
+            start(0); // Vào game với Võ Hồn Lam Ngân Thảo
+        }
+    }, 500); // Đợi 0.5s để chắc chắn code cũ đã chạy xong
+})();
 </script></body></html>
 
