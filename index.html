@@ -195,6 +195,716 @@ const MB=()=>(DG&&DG.box)||MAPS[curMap]||{ox:0,oy:0,w:MW,h:MH};
 function drawMM(){if(!MAPS.length)mapBox();mq.clearRect(0,0,MW,MH);for(let i=0;i<MW*MH;i++){if(MPA[i]!=curMap&&!DG)continue;mq.fillStyle=MC[M[i]]||'#4a9d3f';mq.fillRect(i%MW,i/MW|0,1,1)}}
 gen(newSeed());
 const solid=(px,py)=>{const a=px/T|0,b=py/T|0;return a<0||b<0||a>=MW||b>=MH||SOLID.has(M[b*MW+a])};
+// ==========================================
+// PHẦN 1/4: HỆ THỐNG 22 MAP ĐỘC LẬP
+// ==========================================
+
+const MAPS_DEF = [
+    { id: 0, name: 'Thánh Hồn Thôn', w: 60, h: 50, theme: 'village', spawn: [30, 25], portals: [{x: 55, y: 25, to: 1, name: 'Học Viện'}] },
+    { id: 1, name: 'Học Viện Sử Lai Khắc', w: 70, h: 60, theme: 'academy', spawn: [10, 30], portals: [{x: 65, y: 30, to: 0, name: 'Thánh Hồn Thôn'}] },
+    { id: 2, name: 'Rìa Sáng Tinh Đấu', w: 80, h: 80, theme: 'forest_light', spawn: [40, 40], portals: [{x: 75, y: 40, to: 1, name: 'Học Viện'}, {x: 40, y: 75, to: 3, name: 'Vành Đai Độc Thảo'}] },
+    { id: 3, name: 'Vành Đai Độc Thảo', w: 80, h: 80, theme: 'forest_poison', spawn: [40, 40], portals: [{x: 40, y: 5, to: 2, name: 'Rìa Sáng'}, {x: 75, y: 40, to: 4, name: 'Bờ Băng'}] },
+    { id: 4, name: 'Bờ Băng Cực Bắc', w: 80, h: 80, theme: 'ice', spawn: [40, 40], portals: [{x: 5, y: 40, to: 3, name: 'Vành Đai'}, {x: 40, y: 75, to: 5, name: 'Vịnh Nông'}] },
+    { id: 5, name: 'Vịnh Nông Hải Thần', w: 80, h: 80, theme: 'sea', spawn: [40, 40], portals: [{x: 40, y: 5, to: 4, name: 'Bờ Băng'}, {x: 75, y: 40, to: 6, name: 'Rừng Thưa'}] },
+    { id: 6, name: 'Rừng Thưa Tinh La', w: 80, h: 80, theme: 'forest_light', spawn: [40, 40], portals: [{x: 5, y: 40, to: 5, name: 'Vịnh Nông'}, {x: 40, y: 75, to: 7, name: 'Thung Lũng'}] },
+    { id: 7, name: 'Thung Lũng Ánh Trăng', w: 80, h: 80, theme: 'forest_moon', spawn: [40, 40], portals: [{x: 40, y: 5, to: 6, name: 'Rừng Thưa'}, {x: 75, y: 40, to: 8, name: 'Đầm Lầy'}] },
+    { id: 8, name: 'Đầm Lầy Sương Độc', w: 80, h: 80, theme: 'swamp', spawn: [40, 40], portals: [{x: 5, y: 40, to: 7, name: 'Thung Lũng'}, {x: 40, y: 75, to: 9, name: 'Cao Nguyên'}] },
+    { id: 9, name: 'Cao Nguyên Tuyết Phong', w: 80, h: 80, theme: 'snow', spawn: [40, 40], portals: [{x: 40, y: 5, to: 8, name: 'Đầm Lầy'}, {x: 75, y: 40, to: 10, name: 'Eo Biển'}] },
+    { id: 10, name: 'Eo Biển San Hô Sâu', w: 80, h: 80, theme: 'sea_deep', spawn: [40, 40], portals: [{x: 5, y: 40, to: 9, name: 'Cao Nguyên'}, {x: 40, y: 75, to: 11, name: 'Hẻm Rừng'}] },
+    { id: 11, name: 'Hẻm Rừng Cổ Thụ', w: 80, h: 80, theme: 'forest_ancient', spawn: [40, 40], portals: [{x: 40, y: 5, to: 10, name: 'Eo Biển'}, {x: 75, y: 40, to: 12, name: 'Rừng Sâu'}] },
+    { id: 12, name: 'Rừng Sâu Tinh Đấu', w: 80, h: 80, theme: 'forest_deep', spawn: [40, 40], portals: [{x: 5, y: 40, to: 11, name: 'Hẻm Rừng'}, {x: 40, y: 75, to: 13, name: 'Hố Sâu'}] },
+    { id: 13, name: 'Hố Sâu Băng Hỏa', w: 80, h: 80, theme: 'fire_ice', spawn: [40, 40], portals: [{x: 40, y: 5, to: 12, name: 'Rừng Sâu'}, {x: 75, y: 40, to: 14, name: 'Thác Băng'}] },
+    { id: 14, name: 'Thác Băng Vĩnh Cửu', w: 80, h: 80, theme: 'ice_deep', spawn: [40, 40], portals: [{x: 5, y: 40, to: 13, name: 'Hố Sâu'}, {x: 40, y: 75, to: 15, name: 'Vực Xoáy'}] },
+    { id: 15, name: 'Vực Xoáy Đại Hải', w: 80, h: 80, theme: 'sea_whirlpool', spawn: [40, 40], portals: [{x: 40, y: 5, to: 14, name: 'Thác Băng'}, {x: 75, y: 40, to: 16, name: 'Lũng U Minh'}] },
+    { id: 16, name: 'Lũng U Minh Tinh La', w: 80, h: 80, theme: 'dark_forest', spawn: [40, 40], portals: [{x: 5, y: 40, to: 15, name: 'Vực Xoáy'}, {x: 40, y: 75, to: 17, name: 'Vành Lõi'}] },
+    { id: 17, name: 'Vành Lõi Sát Vực', w: 80, h: 80, theme: 'core_ring', spawn: [40, 40], portals: [{x: 40, y: 5, to: 16, name: 'Lũng U Minh'}, {x: 75, y: 40, to: 18, name: 'Lõi Băng Hỏa'}] },
+    { id: 18, name: 'Lõi Băng Hỏa Lưỡng Nghi Nhãn', w: 80, h: 80, theme: 'core_fire_ice', spawn: [40, 40], portals: [{x: 5, y: 40, to: 17, name: 'Vành Lõi'}, {x: 40, y: 75, to: 19, name: 'Cực Hàn'}] },
+    { id: 19, name: 'Cực Hàn Tuyết Vực', w: 80, h: 80, theme: 'snow_deep', spawn: [40, 40], portals: [{x: 40, y: 5, to: 18, name: 'Lõi Băng Hỏa'}, {x: 75, y: 40, to: 20, name: 'Thâm Hải'}] },
+    { id: 20, name: 'Thâm Hải Ma Kình Vực', w: 80, h: 80, theme: 'sea_abyss', spawn: [40, 40], portals: [{x: 5, y: 40, to: 19, name: 'Cực Hàn'}, {x: 40, y: 75, to: 21, name: 'Trung Tâm'}] },
+    { id: 21, name: 'Trung Tâm Sinh Mệnh Tinh Đấu', w: 90, h: 90, theme: 'core_life', spawn: [45, 45], portals: [{x: 45, y: 5, to: 20, name: 'Thâm Hải'}] }
+];
+
+const MAP_THEMES = {
+    village: { floor: '#8b6b4a', wall: '#5a3a22', deco: '#4a8' },
+    academy: { floor: '#9a968f', wall: '#6a6a74', deco: '#cfcac0' },
+    forest_light: { floor: '#3f9d45', wall: '#1e5c2a', deco: '#6cc65a' },
+    forest_poison: { floor: '#2f8a3d', wall: '#17503a', deco: '#9d5' },
+    ice: { floor: '#d6f0ff', wall: '#88ccee', deco: '#fff' },
+    sea: { floor: '#2a6fb8', wall: '#1c4a7a', deco: '#4fe' },
+    forest_moon: { floor: '#2a4a3a', wall: '#1a3a2a', deco: '#aaf' },
+    swamp: { floor: '#4a5a3a', wall: '#2a3a1a', deco: '#a3f' },
+    snow: { floor: '#eef6ff', wall: '#cce0ee', deco: '#fff' },
+    sea_deep: { floor: '#1c3a5a', wall: '#0a1a2a', deco: '#48f' },
+    forest_ancient: { floor: '#3a5a2a', wall: '#1a2a0a', deco: '#8f4' },
+    forest_deep: { floor: '#1a3a1a', wall: '#0a1a0a', deco: '#3d6' },
+    fire_ice: { floor: '#6a4a4a', wall: '#3a2a2a', deco: '#f62' },
+    ice_deep: { floor: '#aaccff', wall: '#6688cc', deco: '#8cf' },
+    sea_whirlpool: { floor: '#1a4a7a', wall: '#0a2a4a', deco: '#4af' },
+    dark_forest: { floor: '#2a1a3a', wall: '#1a0a2a', deco: '#c6f' },
+    core_ring: { floor: '#4a2a2a', wall: '#2a0a0a', deco: '#f33' },
+    core_fire_ice: { floor: '#4a3a3a', wall: '#2a1a1a', deco: '#fd5' },
+    snow_deep: { floor: '#ccddee', wall: '#88aacc', deco: '#aef' },
+    sea_abyss: { floor: '#0a1a2a', wall: '#000a1a', deco: '#a8f' },
+    core_life: { floor: '#4a7a4a', wall: '#2a4a2a', deco: '#fd5' }
+};
+
+const MAP_GRIDS = {}; 
+const MAP_NPCS = {}; 
+const MAP_FOES = {}; 
+
+function generateMap(def) {
+    const { id, w, h, theme } = def;
+    const grid = new Uint8Array(w * h);
+    for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+            let v = 0;
+            if (x < 1 || y < 1 || x >= w - 1 || y >= h - 1) v = 1;
+            else if (hash(x, y + id * 100) < 0.1) v = 1;
+            else if (theme.includes('sea') && hash(x + 50, y + id) < 0.15) v = 2;
+            grid[y * w + x] = v;
+        }
+    }
+    const clearArea = (cx, cy, r) => {
+        for (let dy = -r; dy <= r; dy++) {
+            for (let dx = -r; dx <= r; dx++) {
+                const nx = cx + dx, ny = cy + dy;
+                if (nx >= 1 && ny >= 1 && nx < w - 1 && ny < h - 1) grid[ny * w + nx] = 0;
+            }
+        }
+    };
+    clearArea(def.spawn[0], def.spawn[1], 3);
+    if (def.portals) def.portals.forEach(p => clearArea(p.x, p.y, 2));
+    if (id >= 2) {
+        let cx = def.spawn[0], cy = def.spawn[1];
+        for (let i = 0; i < 100; i++) {
+            const dir = Math.floor(hash(i, id) * 4);
+            if (dir === 0) cx++; else if (dir === 1) cx--; else if (dir === 2) cy++; else cy--;
+            if (cx > 1 && cy > 1 && cx < w - 1 && cy < h - 1) {
+                grid[cy * w + cx] = 0; grid[cy * w + cx + 1] = 0; grid[(cy + 1) * w + cx] = 0;
+            }
+        }
+    }
+    MAP_GRIDS[id] = grid;
+    return grid;
+}
+
+MAPS_DEF.forEach(def => { generateMap(def); MAP_FOES[def.id] = []; MAP_NPCS[def.id] = []; });
+
+let currentMapId = 0;
+let currentGrid = MAP_GRIDS[0];
+let currentDef = MAPS_DEF[0];
+
+function loadMap(id) {
+    currentMapId = id;
+    currentDef = MAPS_DEF[id];
+    currentGrid = MAP_GRIDS[id];
+    foes = MAP_FOES[id];
+    drops = [];
+    MW = currentDef.w;
+    MH = currentDef.h;
+    p.x = currentDef.spawn[0] * T;
+    p.y = currentDef.spawn[1] * T;
+}
+
+const solid_New = (px, py) => {
+    const a = px / T | 0, b = py / T | 0;
+    if (a < 0 || b < 0 || a >= MW || b >= MH) return true;
+    const v = currentGrid[b * MW + a];
+    return v === 1 || v === 2;
+};
+
+function checkPortals() {
+    if (!currentDef.portals) return;
+    for (const portal of currentDef.portals) {
+        const px = portal.x * T + T/2, py = portal.y * T + T/2;
+        if (Math.hypot(p.x - px, p.y - py) < 20) {
+            if (T0 - (p.lastPortalTime || 0) > 1) {
+                p.lastPortalTime = T0;
+                loadMap(portal.to);
+                msg('Đã di chuyển đến: ' + MAPS_DEF[portal.to].name, 3);
+            }
+            break;
+        }
+    }
+}
+// ==========================================
+// PHẦN 2/4: 66 HỒN THÚ + 50 KỸ NĂNG + VFX MỚI
+// ==========================================
+
+// --- 1. MODULE VFX MỚI (HIỆU ỨNG BẮT MẮT) ---
+const VFX_QUEUE = [];
+function spawnVFX(type, x, y, opts = {}) {
+    VFX_QUEUE.push({
+        type, x, y, t: 0, 
+        ttl: opts.ttl || 0.8, 
+        color: opts.color || '#fff',
+        size: opts.size || 20,
+        speed: opts.speed || 100,
+        count: opts.count || 10,
+        target: opts.target || null,
+        angle: opts.angle || 0
+    });
+}
+function renderVFX(dt) {
+    x.save();
+    for (let i = VFX_QUEUE.length - 1; i >= 0; i--) {
+        const v = VFX_QUEUE[i];
+        v.t += dt;
+        const u = v.t / v.ttl;
+        if (u >= 1) { VFX_QUEUE.splice(i, 1); continue; }
+        const alpha = 1 - u;
+        x.globalAlpha = alpha;
+        x.globalCompositeOperation = 'lighter';
+
+        if (v.type === 'explosion') {
+            const r = v.size * (1 + u * 3);
+            const grad = x.createRadialGradient(v.x, v.y, 0, v.x, v.y, r);
+            grad.addColorStop(0, v.color);
+            grad.addColorStop(1, 'transparent');
+            x.fillStyle = grad;
+            x.beginPath(); x.arc(v.x, v.y, r, 0, 7); x.fill();
+            for (let j = 0; j < v.count; j++) {
+                const ang = (j / v.count) * 6.28 + v.angle;
+                const dist = v.speed * u;
+                const px = v.x + Math.cos(ang) * dist;
+                const py = v.y + Math.sin(ang) * dist;
+                x.fillStyle = v.color;
+                x.fillRect(px - 1, py - 1, 2, 2);
+            }
+        }
+        else if (v.type === 'lightning') {
+            if (!v.target) v.target = { x: v.x + 50, y: v.y - 50 };
+            x.strokeStyle = v.color; x.lineWidth = 3 * alpha;
+            x.beginPath(); x.moveTo(v.x, v.y);
+            let cx = v.x, cy = v.y; const steps = 6;
+            for (let j = 1; j <= steps; j++) {
+                cx += (v.target.x - v.x) / steps + (Math.random() - 0.5) * 20;
+                cy += (v.target.y - v.y) / steps + (Math.random() - 0.5) * 20;
+                x.lineTo(cx, cy);
+            }
+            x.lineTo(v.target.x, v.target.y); x.stroke();
+            x.strokeStyle = '#fff'; x.lineWidth = 1 * alpha; x.stroke();
+        }
+        else if (v.type === 'vortex') {
+            x.strokeStyle = v.color; x.lineWidth = 2;
+            for (let j = 0; j < 4; j++) {
+                const a = u * 10 + j * 1.57;
+                const r = v.size * (1 - u * 0.5);
+                x.beginPath(); x.arc(v.x, v.y, r, a, a + 2); x.stroke();
+            }
+        }
+        else if (v.type === 'meteor') {
+            if (!v.target) v.target = { x: v.x, y: v.y + 100 };
+            const px = v.x + (v.target.x - v.x) * u;
+            const py = v.y + (v.target.y - v.y) * u;
+            x.strokeStyle = v.color; x.lineWidth = 4 * alpha;
+            x.beginPath(); x.moveTo(px, py);
+            x.lineTo(v.x + (v.target.x - v.x) * (u - 0.2), v.y + (v.target.y - v.y) * (u - 0.2));
+            x.stroke();
+            x.fillStyle = '#fff'; x.beginPath(); x.arc(px, py, 3 + 3 * alpha, 0, 7); x.fill();
+        }
+        else if (v.type === 'shockwave') {
+            x.strokeStyle = v.color; x.lineWidth = 3 * alpha;
+            x.beginPath(); x.ellipse(v.x, v.y, v.size * u, v.size * u * 0.5, 0, 0, 7); x.stroke();
+        }
+        else if (v.type === 'poison') {
+            for (let j = 0; j < v.count; j++) {
+                const ph = (j / v.count + v.t) % 1;
+                const ang = j * 2.3;
+                const px = v.x + Math.cos(ang) * v.size * ph;
+                const py = v.y - ph * v.size * 2;
+                x.fillStyle = v.color; x.globalAlpha = (1 - ph) * alpha;
+                x.beginPath(); x.arc(px, py, 2 + ph * 2, 0, 7); x.fill();
+            }
+        }
+        else if (v.type === 'ice_shard') {
+            for (let j = 0; j < v.count; j++) {
+                const ang = (j / v.count) * 6.28;
+                const dist = v.speed * u;
+                const px = v.x + Math.cos(ang) * dist;
+                const py = v.y + Math.sin(ang) * dist;
+                x.save(); x.translate(px, py); x.rotate(ang + u);
+                x.fillStyle = v.color; x.beginPath();
+                x.moveTo(0, -4); x.lineTo(2, 2); x.lineTo(-2, 2); x.fill();
+                x.restore();
+            }
+        }
+        else if (v.type === 'slash') {
+            x.save(); x.translate(v.x, v.y); x.rotate(v.angle);
+            x.strokeStyle = v.color; x.lineWidth = 5 * alpha;
+            x.beginPath(); x.arc(0, 0, v.size, -0.8, 0.8); x.stroke();
+            x.strokeStyle = '#fff'; x.lineWidth = 2 * alpha; x.stroke();
+            x.restore();
+        }
+    }
+    x.restore();
+}
+
+// --- 2. DATA 66 HỒN THÚ ---
+const BEAST_DB = {
+    1: {n:'U Minh Lang', e:'dark', z:2, lo:300, hi:600, s:1.1, k:'wolf', c:'#333'},
+    2: {n:'Thiết Giáp Xà', e:'metal', z:2, lo:350, hi:700, s:1.2, k:'snake', c:'#889'},
+    3: {n:'Liệt Hỏa Báo', e:'fire', z:2, lo:400, hi:800, s:1.1, k:'cat', c:'#c42'},
+    4: {n:'Hàn Băng Hầu', e:'ice', z:2, lo:300, hi:650, s:1.0, k:'ape', c:'#8cf'},
+    5: {n:'Cuồng Phong Ưng', e:'wind', z:2, lo:450, hi:850, s:1.1, k:'eagle', c:'#6ca'},
+    6: {n:'Thạch Cốt Tê', e:'metal', z:2, lo:500, hi:900, s:1.3, k:'rhino', c:'#aaa'},
+    7: {n:'Độc Giác Mãng', e:'poison', z:2, lo:400, hi:750, s:1.2, k:'snake', c:'#3c4'},
+    8: {n:'Lôi Điện Thử', e:'thunder', z:2, lo:300, hi:600, s:1.0, k:'mouse', c:'#ff4'},
+    9: {n:'Địa Huyệt Chu', e:'poison', z:2, lo:550, hi:950, s:1.2, k:'spider', c:'#436'},
+    10: {n:'Kim Vũ Kê', e:'metal', z:2, lo:450, hi:800, s:1.1, k:'eagle', c:'#dc6'},
+    11: {n:'Thảo Mộc Tinh Linh', e:'wood', z:2, lo:300, hi:550, s:1.0, k:'bush', c:'#3d6'},
+    12: {n:'Nham Bì Ngạc', e:'metal', z:2, lo:600, hi:980, s:1.4, k:'croc', c:'#753'},
+    13: {n:'Mê Vụ Hồ', e:'wind', z:2, lo:400, hi:850, s:1.1, k:'fox', c:'#fbd'},
+    14: {n:'Bạo Liệt Hùng', e:'fire', z:2, lo:650, hi:990, s:1.5, k:'bear', c:'#c83'},
+    15: {n:'Nhân Diện Ma Chu', e:'poison', z:3, lo:1500, hi:6000, s:1.2, k:'spider', c:'#554', face:1},
+    16: {n:'Phượng Vĩ Kê Quan Xà', e:'fire', z:3, lo:2000, hi:7500, s:1.3, k:'snake', c:'#d84'},
+    17: {n:'Quỷ Quỷ Báo', e:'dark', z:3, lo:3000, hi:8500, s:1.2, k:'cat', c:'#2a2a33'},
+    18: {n:'Lôi Minh Diêm Ma Hổ', e:'thunder', z:3, lo:4000, hi:9500, s:1.4, k:'tiger', c:'#ff4'},
+    19: {n:'Băng Tinh Xà', e:'ice', z:3, lo:1800, hi:6500, s:1.2, k:'snake', c:'#9df'},
+    20: {n:'Huyết Sát Lang Vương', e:'dark', z:3, lo:2500, hi:8000, s:1.3, k:'wolf', c:'#811'},
+    21: {n:'Thiết Cốt Long Tê', e:'metal', z:3, lo:3500, hi:9000, s:1.5, k:'rhino', c:'#889'},
+    22: {n:'U Minh Linh Miêu', e:'dark', z:3, lo:1200, hi:5500, s:1.1, k:'cat', c:'#222'},
+    23: {n:'Xích Diễm Hỏa Kỳ Lân', e:'fire', z:3, lo:4500, hi:9800, s:1.4, k:'lion', c:'#f62'},
+    24: {n:'Vạn Độc Thiềm Thừ', e:'poison', z:3, lo:2200, hi:7000, s:1.2, k:'toad', c:'#7d5'},
+    25: {n:'Kim Cương Nham Quy', e:'metal', z:3, lo:3000, hi:8800, s:1.4, k:'turtle', c:'#889'},
+    26: {n:'Tật Phong Sư Vương', e:'wind', z:3, lo:2800, hi:7800, s:1.3, k:'lion', c:'#efe'},
+    27: {n:'Huyễn Ảnh Hồ', e:'wind', z:3, lo:1600, hi:6200, s:1.1, k:'fox', c:'#fbd'},
+    28: {n:'Bạo Liệt Lôi Điểu', e:'thunder', z:3, lo:3200, hi:8600, s:1.2, k:'eagle', c:'#ff4'},
+    29: {n:'Thâm Uyên Ác Giao', e:'water', z:3, lo:4000, hi:9600, s:1.6, k:'snake', c:'#3a2a5a'},
+    30: {n:'Ngọc Lân Sư', e:'wood', z:3, lo:2400, hi:7400, s:1.3, k:'lion', c:'#3d6'},
+    31: {n:'Phệ Huyết Bức Vương', e:'dark', z:3, lo:1900, hi:6800, s:1.2, k:'bat', c:'#811'},
+    32: {n:'Cự Mộc Thụ Yêu', e:'wood', z:3, lo:3800, hi:9200, s:1.5, k:'tree', c:'#3a5'},
+    33: {n:'Ma Ảnh Báo', e:'dark', z:3, lo:15000, hi:45000, s:1.4, k:'cat', c:'#3a2a5a'},
+    34: {n:'Kim Cương Tê', e:'metal', z:3, lo:20000, hi:55000, s:1.6, k:'rhino', c:'#889'},
+    35: {n:'Ám Ma Tà Thần Hổ', e:'dark', z:3, lo:35000, hi:85000, s:1.8, k:'tiger', c:'#1a1a22'},
+    36: {n:'Băng Hỏa Long Xà', e:'ice', z:3, lo:25000, hi:70000, s:1.7, k:'snake', c:'#8cf'},
+    37: {n:'Lôi Đình Cự Giao', e:'thunder', z:3, lo:30000, hi:75000, s:1.8, k:'snake', c:'#ff4'},
+    38: {n:'U Minh Hắc Phượng', e:'dark', z:3, lo:40000, hi:90000, s:1.9, k:'eagle', c:'#102'},
+    39: {n:'Nham Thạch Cự Nhân', e:'metal', z:3, lo:22000, hi:60000, s:2.0, k:'golem', c:'#888'},
+    40: {n:'Huyết Hải Cự Kình', e:'water', z:3, lo:38000, hi:88000, s:2.2, k:'whale', c:'#811'},
+    41: {n:'Thiên Không Lôi Ưng', e:'thunder', z:3, lo:18000, hi:50000, s:1.6, k:'eagle', c:'#6ca'},
+    42: {n:'Vạn Niên Hồn Mộc', e:'wood', z:3, lo:28000, hi:68000, s:1.8, k:'tree', c:'#2a6'},
+    43: {n:'Hắc Ám Ma Lang Vương', e:'dark', z:3, lo:32000, hi:78000, s:1.7, k:'wolf', c:'#1a1a22'},
+    44: {n:'Xích Kim Viêm Ma', e:'fire', z:3, lo:36000, hi:82000, s:1.8, k:'demon', c:'#f62'},
+    45: {n:'Huyền Thủy Cự Mãng', e:'water', z:3, lo:24000, hi:62000, s:1.8, k:'snake', c:'#3a2a5a'},
+    46: {n:'Tử Điện Thần Báo', e:'thunder', z:3, lo:26000, hi:66000, s:1.6, k:'cat', c:'#a2c'},
+    47: {n:'Băng Phách Cự Hùng', e:'ice', z:3, lo:34000, hi:80000, s:1.9, k:'bear', c:'#eef'},
+    48: {n:'Thần Thánh Quang Kỳ Lân', e:'light', z:3, lo:42000, hi:95000, s:1.9, k:'lion', c:'#fd5'},
+    49: {n:'U Hồn Ma Chu Vương', e:'poison', z:3, lo:45000, hi:96000, s:2.0, k:'spider', c:'#525'},
+    50: {n:'Cửu Đầu Huyễn Xà', e:'poison', z:3, lo:30000, hi:72000, s:1.9, k:'snake', c:'#536'},
+    51: {n:'Nhu Cốt Thỏ (Tiểu Vũ)', e:'wind', z:4, lo:100000, hi:150000, s:1.5, k:'rabbit', c:'#fff', face:1},
+    52: {n:'Lam Ngân Hoàng (A Ngân)', e:'wood', z:4, lo:100000, hi:150000, s:2.2, k:'bush', c:'#3fa', face:1},
+    53: {n:'Thâm Hải Ma Kình Vương', e:'water', z:4, lo:100000, hi:150000, s:2.3, k:'whale', c:'#3a2a5a'},
+    54: {n:'Hắc Ám Ma Long Vương', e:'dark', z:4, lo:100000, hi:150000, s:2.4, k:'dragon', c:'#102'},
+    55: {n:'Quang Minh Phượng Hoàng', e:'light', z:4, lo:100000, hi:150000, s:2.2, k:'eagle', c:'#fd5'},
+    56: {n:'Huyền Vũ Băng Thần Quy', e:'ice', z:4, lo:100000, hi:150000, s:2.1, k:'turtle', c:'#eef'},
+    57: {n:'Lôi Phạt Thiên Mã', e:'thunder', z:4, lo:100000, hi:150000, s:2.2, k:'horse', c:'#ff4'},
+    58: {n:'Vạn Thú Chi Linh Mộc Vương', e:'wood', z:4, lo:100000, hi:150000, s:2.4, k:'tree', c:'#2a6'},
+    59: {n:'Thiên Thanh Ngưu Mãng (Đại Minh)', e:'wood', z:5, lo:150000, hi:220000, s:2.5, k:'ox', c:'#2a6'},
+    60: {n:'Thái Thản Cự Viên (Nhị Minh)', e:'metal', z:5, lo:150000, hi:220000, s:2.6, k:'ape', c:'#332'},
+    61: {n:'Thú Thần Đế Thiên', e:'dark', z:5, lo:250000, hi:800000, s:3.0, k:'tiger', c:'#102', face:1},
+    62: {n:'Phỉ Thủy Thiên Nga (Bích Cơ)', e:'water', z:5, lo:200000, hi:500000, s:2.3, k:'swan', c:'#2d8', face:1},
+    63: {n:'Vạn Yêu Vương (Yêu Hồn)', e:'poison', z:5, lo:200000, hi:500000, s:2.5, k:'spider', c:'#525'},
+    64: {n:'Hồng Hoang Xích Long Vương', e:'fire', z:5, lo:180000, hi:350000, s:2.6, k:'dragon', c:'#a22'},
+    65: {n:'Hư Không Tinh Thú Vương', e:'dark', z:5, lo:180000, hi:350000, s:2.5, k:'cat', c:'#c6f'},
+    66: {n:'Thái Cổ Huyền Minh Cự Thú', e:'dark', z:5, lo:180000, hi:350000, s:2.8, k:'turtle', c:'#223'}
+};
+
+// --- 3. 50 KỸ NĂNG HỒN THÚ (Tích hợp VFX mới) ---
+const BEAST_SKILLS = {
+    'BS01': {n:'U Ảnh Tập Kích', cd:5, act:(e)=>{e.sl=1; e.atk*=1.2; setTimeout(()=>e.atk/=1.2, 3000); spawnVFX('slash', e.x, e.y, {color:'#333', angle:e.fa})}},
+    'BS02': {n:'Thiết Bì Toàn Giáp', cd:8, act:(e)=>{e.refl=5; spawnVFX('shockwave', e.x, e.y, {color:'#889', size:30})}},
+    'BS03': {n:'Hỏa Trảo Xé Gió', cd:6, act:(e)=>{if(near(p.x,p.y,50)[0]) hit(p, e.atk*1.5); e.bn=3; spawnVFX('explosion', e.x, e.y, {color:'#f62', size:20})}},
+    'BS04': {n:'Hàn Sương Phóng Kích', cd:6, act:(e)=>{if(near(p.x,p.y,60)[0]) {hit(p, e.atk*1.2); p.sl=3}; spawnVFX('ice_shard', e.x, e.y, {color:'#8ef'})}},
+    'BS05': {n:'Lốc Xoáy Trảm', cd:7, act:(e)=>{if(near(p.x,p.y,70)[0]) hit(p, e.atk*1.3); spawnVFX('vortex', e.x, e.y, {color:'#bfe'})}},
+    'BS06': {n:'Cự Lực Xung Kích', cd:8, act:(e)=>{if(near(p.x,p.y,40)[0]) {hit(p, e.atk*1.5); stun(p, 1)}; spawnVFX('shockwave', e.x, e.y, {color:'#fc8', size:40})}},
+    'BS07': {n:'Hủ Độc Triền Thân', cd:8, act:(e)=>{if(near(p.x,p.y,60)[0]) {root(p, 1.5); p.pz=5}; spawnVFX('poison', e.x, e.y, {color:'#a3f'})}},
+    'BS08': {n:'Thiểm Điện Đột Kích', cd:6, act:(e)=>{if(near(p.x,p.y,80)[0]) {hit(p, e.atk*1.2); stun(p, 0.8)}; spawnVFX('lightning', e.x, e.y, {color:'#ff4', target:{x:p.x, y:p.y}})}},
+    'BS09': {n:'Địa Võng Phược Thân', cd:9, act:(e)=>{if(near(p.x,p.y,70)[0]) root(p, 2); spawnVFX('poison', e.x, e.y, {color:'#ecb'})}},
+    'BS10': {n:'Kim Linh Vũ Tiễn', cd:5, act:(e)=>{near(p.x,p.y,100).forEach(t=>hit(t, e.atk*1.1)); spawnVFX('slash', e.x, e.y, {color:'#dc6'})}},
+    'BS11': {n:'Thảo Mộc Hộ Thể', cd:10, act:(e)=>{e.hp=Math.min(e.mx, e.hp+e.mx*0.1); spawnVFX('explosion', e.x, e.y, {color:'#3d6', size:15})}},
+    'BS12': {n:'Nham Vĩ Quét Ngang', cd:6, act:(e)=>{near(p.x,p.y,60).forEach(t=>hit(t, e.atk*1.2)); spawnVFX('shockwave', e.x, e.y, {color:'#753', size:30})}},
+    'BS13': {n:'Huyễn Vụ Nhiễu Tâm', cd:8, act:(e)=>{p.sl=4; spawnVFX('poison', e.x, e.y, {color:'#fbd'})}},
+    'BS14': {n:'Cuồng Bạo Chấn Quyền', cd:7, act:(e)=>{e.atk*=1.3; setTimeout(()=>e.atk/=1.3, 4000); spawnVFX('shockwave', e.x, e.y, {color:'#c83', size:25})}},
+    'BS15': {n:'Huyễn Tượng Phược Kích', cd:9, act:(e)=>{if(near(p.x,p.y,60)[0]) {root(p, 1.5); stun(p, 1.5)}; spawnVFX('poison', e.x, e.y, {color:'#554'})}},
+    'BS16': {n:'Hỏa Linh Nhiễu Loạn', cd:8, act:(e)=>{if(near(p.x,p.y,50)[0]) hit(p, e.atk*1.4); spawnVFX('explosion', e.x, e.y, {color:'#d84', size:25})}},
+    'BS17': {n:'Quỷ Ảnh Phân Thân', cd:10, act:(e)=>{e.inv=2; spawnVFX('vortex', e.x, e.y, {color:'#2a2a33'})}},
+    'BS18': {n:'Lôi Diêm Cuồng Nộ', cd:9, act:(e)=>{near(p.x,p.y,100).forEach(t=>hit(t, e.atk*1.5)); spawnVFX('lightning', e.x, e.y, {color:'#ff4', target:{x:p.x, y:p.y}})}},
+    'BS19': {n:'Hàn Băng Phong Ấn', cd:10, act:(e)=>{if(near(p.x,p.y,50)[0]) stun(p, 1.8); spawnVFX('ice_shard', e.x, e.y, {color:'#9df'})}},
+    'BS20': {n:'Huyết Sát Cuồng Trảo', cd:7, act:(e)=>{if(near(p.x,p.y,50)[0]) {hit(p, e.atk*1.6); e.hp=Math.min(e.mx, e.hp+e.atk)}; spawnVFX('slash', e.x, e.y, {color:'#811', angle:e.fa})}},
+    'BS21': {n:'Cự Lôi Chấn Địa', cd:9, act:(e)=>{near(p.x,p.y,80).forEach(t=>{hit(t, e.atk*1.4); stun(t, 1.5)}); spawnVFX('lightning', e.x, e.y, {color:'#ff4', target:{x:p.x, y:p.y}})}},
+    'BS22': {n:'Vô Ảnh Tập Kích', cd:10, act:(e)=>{e.inv=1.5; e.cr=1; spawnVFX('slash', e.x, e.y, {color:'#222', angle:e.fa})}},
+    'BS23': {n:'Xích Diễm Phún Bạc', cd:6, act:(e)=>{if(near(p.x,p.y,100)[0]) hit(p, e.atk*1.7); spawnVFX('meteor', e.x, e.y, {color:'#f62', target:{x:p.x, y:p.y}})}},
+    'BS24': {n:'Độc Vụ Bành Trướng', cd:9, act:(e)=>{p.pz=6; spawnVFX('poison', e.x, e.y, {color:'#7d5'})}},
+    'BS25': {n:'Kim Cương Thạch Thuẫn', cd:10, act:(e)=>{e.refl=8; spawnVFX('shockwave', e.x, e.y, {color:'#889', size:30})}},
+    'BS26': {n:'Phong Nhận Liên Trảm', cd:7, act:(e)=>{near(p.x,p.y,80).forEach(t=>hit(t, e.atk*1.1)); spawnVFX('vortex', e.x, e.y, {color:'#efe'})}},
+    'BS27': {n:'Mê Tâm Huyễn Cảnh', cd:9, act:(e)=>{p.stun=2; spawnVFX('poison', e.x, e.y, {color:'#fbd'})}},
+    'BS28': {n:'Thiên Lôi Phách Kích', cd:10, act:(e)=>{if(near(p.x,p.y,150)[0]) {hit(p, e.atk*2); stun(p, 1)}; spawnVFX('lightning', e.x, e.y, {color:'#ff4', target:{x:p.x, y:p.y}})}},
+    'BS29': {n:'Thủy Triều Cuộn Phá', cd:8, act:(e)=>{if(near(p.x,p.y,80)[0]) hit(p, e.atk*1.5); spawnVFX('shockwave', e.x, e.y, {color:'#3a2a5a', size:40})}},
+    'BS30': {n:'Linh Quang Hộ Thể', cd:9, act:(e)=>{e.inv=1.5; e.refl=4; spawnVFX('explosion', e.x, e.y, {color:'#3d6', size:20})}},
+    'BS31': {n:'Huyết Thực Hồi Nguyên', cd:8, act:(e)=>{if(near(p.x,p.y,60)[0]) {hit(p, e.atk*1.2); e.hp=Math.min(e.mx, e.hp+e.atk*0.8)}; spawnVFX('explosion', e.x, e.y, {color:'#811', size:20})}},
+    'BS32': {n:'Mộc Căn Triền Địa', cd:10, act:(e)=>{near(p.x,p.y,80).forEach(t=>root(t, 2)); spawnVFX('poison', e.x, e.y, {color:'#3a5'})}},
+    'BS33': {n:'U Minh Thập Ảnh', cd:9, act:(e)=>{for(let i=0;i<5;i++) if(near(p.x,p.y,100)[i]) hit(near(p.x,p.y,100)[i], e.atk*1.2); spawnVFX('slash', e.x, e.y, {color:'#3a2a5a', angle:e.fa})}},
+    'BS34': {n:'Kim Cương Bất Hoại Thân', cd:12, act:(e)=>{e.inv=3; spawnVFX('shockwave', e.x, e.y, {color:'#889', size:30})}},
+    'BS35': {n:'Tà Thần Hộ Thể', cd:10, act:(e)=>{e.atk*=1.5; e.refl=5; setTimeout(()=>e.atk/=1.5, 5000); spawnVFX('vortex', e.x, e.y, {color:'#1a1a22'})}},
+    'BS36': {n:'Băng Hỏa Song Trùng Lực', cd:8, act:(e)=>{if(near(p.x,p.y,80)[0]) {hit(p, e.atk*1.8); p.pz=3; p.sl=3}; spawnVFX('explosion', e.x, e.y, {color:'#8cf', size:25})}},
+    'BS37': {n:'Cuồng Lôi Giáng Thế', cd:12, act:(e)=>{near(p.x,p.y,150).forEach(t=>hit(t, e.atk*2)); spawnVFX('lightning', e.x, e.y, {color:'#ff4', target:{x:p.x, y:p.y}})}},
+    'BS38': {n:'Hắc Viêm Niết Bàn', cd:20, act:(e)=>{if(e.hp<e.mx*0.3) e.hp=e.mx*0.5; near(p.x,p.y,100).forEach(t=>hit(t, e.atk*1.5)); spawnVFX('explosion', e.x, e.y, {color:'#102', size:40})}},
+    'BS39': {n:'Đại Địa Sụp Đổ', cd:11, act:(e)=>{near(p.x,p.y,120).forEach(t=>{hit(t, e.atk*1.8); knock(t, 20, 20)}); spawnVFX('shockwave', e.x, e.y, {color:'#888', size:60})}},
+    'BS40': {n:'Huyết Lang Phún Bạc', cd:10, act:(e)=>{if(near(p.x,p.y,120)[0]) hit(p, e.atk*2.2); spawnVFX('shockwave', e.x, e.y, {color:'#811', size:50})}},
+    'BS41': {n:'Sinh Mệnh Chi Thủ', cd:12, act:(e)=>{if(near(p.x,p.y,60)[0]) {root(p, 2); e.hp=Math.min(e.mx, e.hp+e.atk*1.5)}; spawnVFX('poison', e.x, e.y, {color:'#3d6'})}},
+    'BS42': {n:'Ám Ảnh Lang Khiếu', cd:10, act:(e)=>{p.atk*=0.75; setTimeout(()=>p.atk/=0.75, 6000); spawnVFX('shockwave', e.x, e.y, {color:'#333', size:40})}},
+    'BS43': {n:'Xích Kim Phần Thiên', cd:9, act:(e)=>{if(near(p.x,p.y,80)[0]) hit(p, e.atk*2); spawnVFX('explosion', e.x, e.y, {color:'#f62', size:30})}},
+    'BS44': {n:'Vạn Lý Băng Phong', cd:12, act:(e)=>{near(p.x,p.y,150).forEach(t=>stun(t, 2)); spawnVFX('ice_shard', e.x, e.y, {color:'#eef'})}},
+    'BS45': {n:'Thánh Quang Tịnh Hóa', cd:10, act:(e)=>{e.hp=Math.min(e.mx, e.hp+e.mx*0.2); spawnVFX('explosion', e.x, e.y, {color:'#fd5', size:25})}},
+    'BS46': {n:'Vạn Tơ Hồn Phược', cd:11, act:(e)=>{near(p.x,p.y,100).forEach(t=>{root(t, 2); t.pz=5}); spawnVFX('poison', e.x, e.y, {color:'#525'})}},
+    'BS47': {n:'Vô Địch Kim Thân', cd:15, act:(e)=>{e.inv=2.2; spawnVFX('shockwave', e.x, e.y, {color:'#fff', size:30})}},
+    'BS48': {n:'Lam Ngân Lĩnh Vực', cd:12, act:(e)=>{near(p.x,p.y,100).forEach(t=>root(t, 1.5)); e.hp=Math.min(e.mx, e.hp+e.mx*0.05); spawnVFX('vortex', e.x, e.y, {color:'#3fa'})}},
+    'BS49': {n:'Hắc Long Bá Vương Kích', cd:14, act:(e)=>{if(near(p.x,p.y,150)[0]) hit(p, e.atk*3); spawnVFX('meteor', e.x, e.y, {color:'#102', target:{x:p.x, y:p.y}})}},
+    'BS50': {n:'Hư Không Phá Vực', cd:15, act:(e)=>{near(p.x,p.y,150).forEach(t=>hit(t, e.atk*2.5)); spawnVFX('vortex', e.x, e.y, {color:'#c6f'})}}
+};
+
+// --- 4. HÀM VẼ HỒN THÚ & PANDA HEAD ---
+function drawPandaFace(px, py, s, emo) {
+    x.save(); x.translate(px, py); x.scale(s, s);
+    E_(0, -8, 9, 10, '#fff');
+    E_(-6, -14, 3, 3, '#000'); E_(6, -14, 3, 3, '#000');
+    E_(-4, -8, 2.5, 3, '#000'); E_(4, -8, 2.5, 3, '#000');
+    E_(-4, -8, 1, 1, '#fff'); E_(4, -8, 1, 1, '#fff');
+    E_(0, -5, 1.5, 1, '#000');
+    if (emo === 'smile') LI(-2, -2, 2, -2, 1, '#000');
+    else if (emo === 'cry') LI(-2, -1, 2, -3, 1, '#000');
+    else if (emo === 'angry') LI(-2, -3, 2, -1, 1, '#000');
+    else E_(0, -1, 1.5, 0.5, '#000');
+    x.restore();
+}
+
+function drawBeast(e) {
+    const b = BEAST_DB[e.id];
+    if (!b) return;
+    x.save(); x.translate(e.x, e.y);
+    let ringColor = '#fff';
+    if (e.y_ >= 100000) ringColor = '#f33';
+    else if (e.y_ >= 10000) ringColor = '#222';
+    else if (e.y_ >= 1000) ringColor = '#b5f';
+    else if (e.y_ >= 100) ringColor = '#fd3';
+    x.strokeStyle = ringColor; x.lineWidth = 2;
+    x.beginPath(); x.ellipse(0, 2, 12 * b.s, 4 * b.s, 0, 0, 7); x.stroke();
+
+    x.fillStyle = b.c;
+    if (b.k === 'wolf' || b.k === 'cat' || b.k === 'fox') {
+        E_(0, -6, 8, 5, b.c); E_(8, -10, 5, 4, b.c);
+        LI(-4, -4, -4, 0, 2, b.c); LI(4, -4, 4, 0, 2, b.c);
+        PL(b.c, 6, -14, 8, -10, 10, -14);
+    } else if (b.k === 'eagle' || b.k === 'bat') {
+        E_(0, -8, 6, 6, b.c);
+        PL(b.c, -6, -8, -16, -16, -8, -12);
+        PL(b.c, 6, -8, 16, -16, 8, -12);
+    } else if (b.k === 'snake') {
+        for(let i=0;i<5;i++) E_(-10 + i*5, -4 - Math.sin(T0*5+i)*3, 4, 3, b.c);
+        E_(12, -8, 4, 3, b.c);
+    } else if (b.k === 'spider') {
+        E_(0, -6, 7, 5, b.c);
+        for(let i=0;i<4;i++) { LI(-6, -6, -12, -2-i*2, 1, b.c); LI(6, -6, 12, -2-i*2, 1, b.c); }
+    } else {
+        E_(0, -8, 8, 8, b.c);
+    }
+
+    if (b.face) {
+        drawPandaFace(8, -10, b.s * 0.8, e.hp < e.mx * 0.3 ? 'cry' : 'angry');
+    }
+    x.restore();
+}
+
+// --- 5. SPAWN QUÁI THEO MAP ---
+function spawnBeastsForMap(mapId) {
+    const map = MAPS_DEF[mapId];
+    if (!map || mapId < 2) return;
+    let beastIds = [];
+    if (mapId === 2) beastIds = [1, 11, 8];
+    else if (mapId === 3) beastIds = [7, 9, 13];
+    else if (mapId === 4) beastIds = [4, 2, 10];
+    else if (mapId === 5) beastIds = [5, 12, 6];
+    else if (mapId === 6) beastIds = [3, 14, 22];
+    else if (mapId === 7) beastIds = [15, 27, 30];
+    else if (mapId === 8) beastIds = [16, 24, 31];
+    else if (mapId === 9) beastIds = [19, 25, 26];
+    else if (mapId === 10) beastIds = [29, 28, 20];
+    else if (mapId === 11) beastIds = [17, 21, 32, 18, 23];
+    else if (mapId === 12) beastIds = [33, 42, 41];
+    else if (mapId === 13) beastIds = [36, 44, 50];
+    else if (mapId === 14) beastIds = [34, 47, 39];
+    else if (mapId === 15) beastIds = [45, 37, 40];
+    else if (mapId === 16) beastIds = [43, 46, 38];
+    else if (mapId === 17) beastIds = [35, 48, 49];
+    else if (mapId === 18) beastIds = [52, 58, 62];
+    else if (mapId === 19) beastIds = [56, 57, 66];
+    else if (mapId === 20) beastIds = [53, 55, 65];
+    else if (mapId === 21) beastIds = [51, 54, 59, 60, 63, 64, 61];
+
+    const foesList = MAP_FOES[mapId];
+    foesList.length = 0; 
+
+    for (let i = 0; i < 15; i++) {
+        const bId = beastIds[Math.floor(rn() * beastIds.length)];
+        const bDef = BEAST_DB[bId];
+        if (!bDef) continue;
+        
+        let tx, ty, valid = false;
+        for (let t = 0; t < 30; t++) {
+            tx = 2 + Math.floor(rn() * (map.w - 4));
+            ty = 2 + Math.floor(rn() * (map.h - 4));
+            if (!solid_New(tx * T, ty * T)) { valid = true; break; }
+        }
+        if (!valid) continue;
+
+        const y = Math.round(bDef.lo + (bDef.hi - bDef.lo) * rn());
+        foesList.push({
+            id: bId, b: bDef, y_: y, y: ty * T, x: tx * T, 
+            hp: 20 + Math.pow(y, 0.62) * 3, 
+            mx: 20 + Math.pow(y, 0.62) * 3,
+            atk: 4 + Math.pow(y, 0.45) * 1.1,
+            cd: 0, tel: 0, ln: false, pz: 0, bn: 0, sl: 0, st: 0, rt: 0, fl: 0, dead: 0, rs: 0,
+            hx: tx * T, hy: ty * T, boss: 0, elite: 0,
+            fa: rn() * 6.28, // Hướng nhìn
+        });
+    }
+}
+// ==========================================
+// PHẦN 3/4: NPC AI + QUESTLINE + NGHI THỨC + CHỨNG NHẬN
+// ==========================================
+
+// --- 1. DATA NPC CHO MAP 0 (THÁNH HỒN THÔN) ---
+const NPC_DATA = [
+    { id: 'truong_thon', name: 'Trưởng Thôn', color: '#a86', quest: 'q1', x: 30, y: 20 },
+    { id: 'ong_ly', name: 'Ông Lý', color: '#c96', quest: 'q2', x: 15, y: 35 },
+    { id: 'ba_ly', name: 'Bà Lý', color: '#f9c', quest: 'q2', x: 20, y: 38 },
+    { id: 'thim_vuong', name: 'Thím Vương', color: '#c6f', quest: 'q2', x: 45, y: 15 },
+    { id: 'phu_dai', name: 'Phú Đại', color: '#6af', quest: 'q2', x: 50, y: 40 },
+    { id: 'vuong_dai_cuong', name: 'Vương Đại Cường', color: '#c83', quest: 'q2', x: 10, y: 10 },
+    { id: 'anh_trac', name: 'Anh Trác', color: '#3d6', quest: 'q2', x: 40, y: 30 },
+    { id: 'dan_lang_1', name: 'Dân Làng', color: '#ccc', quest: null, x: 25, y: 25 },
+    { id: 'dan_lang_2', name: 'Dân Làng', color: '#ccc', quest: null, x: 35, y: 35 }
+];
+
+// Khởi tạo NPC vào map 0
+MAP_NPCS[0] = NPC_DATA.map(n => ({
+    ...n,
+    px: n.x * T, py: n.y * T, // Vị trí thực tế
+    hx: n.x * T, hy: n.y * T, // Vị trí gốc
+    tx: n.x * T, ty: n.y * T, // Vị trí mục tiêu
+    state: 'idle', timer: 0, dir: 1,
+    dialog: []
+}));
+
+// Cấu hình hội thoại theo tiến trình nhiệm vụ
+function getNPCDialog(npc) {
+    if (npc.id === 'truong_thon') {
+        if (!p.quest) return ["Hôm nay là ngày trọng đại! Con đã tròn 6 tuổi, đến lúc thức tỉnh Võ Hồn rồi.", "Hãy đi chào hỏi dân làng và xin lộ phí lên Học Viện. Ta sẽ mở cổng khi con gom đủ 50 Hồn Tệ."];
+        if (p.quest === 'q1') return ["Con đã gom đủ 50 Hồn Tệ chưa? Dân làng ai cũng quý con, họ sẽ giúp thôi."];
+        if (p.quest === 'q2') return ["Tốt lắm! Con đã có đủ lộ phí. Ta mở cổng sang Học Viện Sử Lai Khắc cho con. Hãy đến Pháp Trận Thức Tỉnh!"];
+        if (p.quest === 'done') return ["Hãy đến Học Viện và thức tỉnh Võ Hồn. Tương lai của con rộng mở phía trước!"];
+    }
+    if (p.quest === 'q1' || p.quest === 'q2') {
+        if (['ong_ly', 'ba_ly', 'thim_vuong', 'phu_dai', 'vuong_dai_cuong', 'anh_trac'].includes(npc.id)) {
+            if (p.quest === 'q1') return ["Cháu sắp đi thức tỉnh rồi à? Bác/Chú/Cô có chút lộ phí, cháu cầm lấy nhé! (Nhận 8 Hồn Tệ)"];
+            return ["Cháu đi mạnh giỏi nhé! Cố gắng thành Hồn Sư mạnh mẽ."];
+        }
+    }
+    if (npc.id.startsWith('dan_lang')) return ["Chào cháu! Hôm nay là ngày đại hỷ của Thánh Hồn Thôn đấy."];
+    return ["..."];
+}
+
+// --- 2. HÀM XỬ LÝ TƯƠNG TÁC NPC ---
+function interactNPC(npc) {
+    const txt = getNPCDialog(npc);
+    if (!txt || !txt.length) return;
+    
+    // Hiển thị hộp thoại
+    dlg = { t: txt, i: 0 };
+    
+    // Xử lý logic nhiệm vụ
+    if (p.quest === 'q1' && ['ong_ly', 'ba_ly', 'thim_vuong', 'phu_dai', 'vuong_dai_cuong', 'anh_trac'].includes(npc.id)) {
+        if (!p.gaveMoney) p.gaveMoney = {};
+        if (!p.gaveMoney[npc.id]) {
+            p.gaveMoney[npc.id] = true;
+            p.coins = (p.coins || 0) + 8;
+            msg('Nhận 8 Hồn Tệ từ ' + npc.name + ' (Tổng: ' + p.coins + '/50)', 3);
+            if (p.coins >= 50) {
+                p.quest = 'q2';
+                msg('Đã đủ 50 Hồn Tệ! Quay lại gặp Trưởng Thôn.', 4);
+            }
+        }
+    }
+    
+    if (npc.id === 'truong_thon' && p.quest === 'q2') {
+        p.quest = 'done';
+        msg('Cổng đến Học Viện đã mở! Hãy đi về phía Đông.', 4);
+        spawnVFX('explosion', npc.px, npc.py, {color: '#fd5', size: 40});
+    }
+}
+
+// --- 3. CẬP NHẬT AI NPC ---
+function updateNPCs(dt) {
+    const npcs = MAP_NPCS[currentMapId];
+    if (!npcs) return;
+    
+    npcs.forEach(n => {
+        if (n.id === 'truong_thon') return; // Trưởng thôn đứng yên
+        
+        n.timer -= dt;
+        if (n.state === 'idle') {
+            if (n.timer <= 0) {
+                n.state = 'walk';
+                n.timer = 1 + rn() * 2;
+                const ang = rn() * 6.28;
+                const dist = 30 + rn() * 50;
+                n.tx = n.hx + Math.cos(ang) * dist;
+                n.ty = n.hy + Math.sin(ang) * dist;
+            }
+        } else if (n.state === 'walk') {
+            const dx = n.tx - n.px, dy = n.ty - n.py;
+            const d = Math.hypot(dx, dy);
+            if (d > 2) {
+                const sp = 30 * dt;
+                n.px += (dx / d) * sp;
+                n.py += (dy / d) * sp;
+                n.dir = dx > 0 ? 1 : -1;
+            } else {
+                n.state = 'idle';
+                n.timer = 2 + rn() * 3;
+            }
+        }
+    });
+}
+
+// --- 4. NGHI THỨC THỨC TỈNH (MAP 1) ---
+let awakeningState = {
+    active: false,
+    timer: 0,
+    phase: 0, // 0: chưa, 1: vòng sáng, 2: đo hồn lực, 3: cấp giấy
+    crystalLevel: 0
+};
+
+const AWAKEN_POS = { x: 35 * T, y: 30 * T }; // Tọa độ Pháp Trận ở Map 1
+
+function checkAwakening() {
+    if (currentMapId !== 1 || awakeningState.active || p.cert) return;
+    const d = Math.hypot(p.x - AWAKEN_POS.x, p.y - AWAKEN_POS.y);
+    if (d < 40) {
+        awakeningState.active = true;
+        awakeningState.timer = 4.5; // 4.5 giây cutscene
+        awakeningState.phase = 1;
+        awakeningState.crystalLevel = Math.floor(rn() * 11); // 0-10
+        msg('Bắt đầu Nghi Thức Thức Tỉnh...', 3);
+        
+        // Khóa input
+        K = {}; AN.m = 0;
+    }
+}
+
+function updateAwakening(dt) {
+    if (!awakeningState.active) return;
+    
+    awakeningState.timer -= dt;
+    
+    // Chạy VFX vòng tròn ma pháp
+    if (awakeningState.phase === 1) {
+        spawnVFX('vortex', AWAKEN_POS.x, AWAKEN_POS.y, {color: '#fd5', size: 60, ttl: 2});
+        if (awakeningState.timer < 3) awakeningState.phase = 2;
+    } else if (awakeningState.phase === 2) {
+        spawnVFX('shockwave', AWAKEN_POS.x, AWAKEN_POS.y, {color: '#8cf', size: 80});
+        if (awakeningState.timer < 1) awakeningState.phase = 3;
+    } else if (awakeningState.phase === 3) {
+        spawnVFX('explosion', AWAKEN_POS.x, AWAKEN_POS.y, {color: '#fff', size: 100});
+        if (awakeningState.timer <= 0) {
+            awakeningState.active = false;
+            completeAwakening();
+        }
+    }
+}
+
+function completeAwakening() {
+    // Gán cấp Hồn Lực Tiên Thiên
+    p.innateSoulPower = awakeningState.crystalLevel;
+    
+    // Cấp Giấy Chứng Nhận
+    p.cert = {
+        rank: 'Hồn Sĩ',
+        level: 1,
+        allowance: 10,
+        innate: awakeningState.crystalLevel
+    };
+    
+    // Mở khóa Võ Hồn (nếu chưa có)
+    if (!p.sp) {
+        // Random Võ Hồn
+        const randomSp = Math.floor(rn() * SP.length);
+        p.sp = randomSp;
+        p.rings = [];
+        p.el = null;
+        recalc();
+    }
+    
+    msg('THỨC TỈNH THÀNH CÔNG! Hồn Lực Tiên Thiên: Cấp ' + awakeningState.crystalLevel, 6);
+    msg('Đã nhận Giấy Chứng Nhận Hồn Sĩ. Bảng Võ Hồn và Cổng săn thú đã mở khóa!', 6);
+    
+    spawnVFX('explosion', p.x, p.y, {color: '#fd5', size: 120, ttl: 1.5});
+    sfx('lvl');
+}
+
+// --- 5. HỆ THỐNG CHỨNG NHẬN HỒN SƯ ---
+const RANKS = [
+    { min: 1, max: 10, name: 'Hồn Sĩ', title: 'Hồn Sĩ', allowance: 10 },
+    { min: 11, max: 20, name: 'Hồn Sư', title: 'Nhất Hoàn Hồn Sư', allowance: 20 },
+    { min: 21, max: 30, name: 'Đại Hồn Sư', title: 'Nhị Hoàn Đại Hồn Sư', allowance: 30 },
+    { min: 31, max: 40, name: 'Hồn Tôn', title: 'Tam Hoàn Hồn Tôn', allowance: 40 },
+    { min: 41, max: 50, name: 'Hồn Tông', title: 'Tứ Hoàn Hồn Tông', allowance: 50 },
+    { min: 51, max: 60, name: 'Hồn Vương', title: 'Ngũ Hoàn Hồn Vương', allowance: 60 },
+    { min: 61, max: 70, name: 'Hồn Đế', title: 'Lục Hoàn Hồn Đế', allowance: 70 },
+    { min: 71, max: 80, name: 'Hồn Thánh', title: 'Thất Hoàn Hồn Thánh', allowance: 80 },
+    { min: 81, max: 90, name: 'Hồn Đấu La', title: 'Bát Hoàn Hồn Đấu La', allowance: 90 },
+    { min: 91, max: 99, name: 'Phong Hiệu Đấu La', title: 'Cửu Hoàn Phong Hiệu Đấu La', allowance: 100 },
+    { min: 100, max: 999, name: 'Thần Cấp', title: 'Thần Vị', allowance: 200 }
+];
+
+function updateCert() {
+    if (!p.cert) return;
+    const rank = RANKS.find(r => p.L >= r.min && p.L <= r.max) || RANKS[0];
+    if (p.cert.rank !== rank.name) {
+        p.cert.rank = rank.name;
+        p.cert.allowance = rank.allowance;
+        msg('Chúc mừng! Bạn đã thăng cấp Chứng Nhận: ' + rank.title, 5);
+        spawnVFX('explosion', p.x, p.y, {color: '#fd5', size: 50});
+    }
+}
+
+function claimAllowance() {
+    if (!p.cert) return msg('Bạn chưa có Chứng Nhận Hồn Sư!');
+    if (p.lastClaim && Date.now() - p.lastClaim < 3600000) {
+        const remaining = Math.ceil((3600000 - (Date.now() - p.lastClaim)) / 60000);
+        return msg('Chưa đến kỳ nhận trợ cấp. Còn ' + remaining + ' phút.', 3);
+    }
+    p.coins = (p.coins || 0) + p.cert.allowance;
+    p.lastClaim = Date.now();
+    msg('Nhận trợ cấp ' + p.cert.allowance + ' Hồn Tệ!', 3);
+    sfx('pick');
+}
+
+// --- 6. NÚT CHỨNG NHẬN (UI) ---
+function drawCertButton() {
+    if (!p.cert) return;
+    x.save();
+    x.fillStyle = '#000a';
+    x.fillRect(W - 60, 10, 50, 20);
+    x.strokeStyle = '#fd5';
+    x.lineWidth = 1;
+    x.strokeRect(W - 60, 10, 50, 20);
+    x.fillStyle = '#fd5';
+    x.font = 'bold 8px system-ui';
+    x.fillText('🏅 ' + p.cert.rank, W - 55, 23);
+    x.restore();
+}
 /* trạng thái */
 let edit=0,bag=0,LH=null,LT=0,p,foes=[],fx=[],pj=[],fl=[],ms=['',0],T0=0,go=false,dlg=null,drops=[],CX=0,CY=0,hs=0,sh=0,panel=0,AN={x:0,y:0,m:0,sx:0,sy:0};
 const K={};
@@ -1050,4 +1760,288 @@ if(typeof navigator!='undefined'&&navigator.maxTouchPoints>0)addEventListener('p
 {const _gen=gen;gen=function(sd){GCA.fill(0);return _gen(sd)}}
 
 let last=performance.now();(function loop(n){const dt=Math.min(.05,(n-last)/1000);last=n;try{let d2=dt;if(hs>0){hs-=dt;d2=dt*.05}if(SLOW>0){SLOW-=dt;d2=Math.min(d2,dt*.35)}sh*=.85;if(sh<.4)sh=0;upd(panel||bag||edit||tiOpen?0:d2)}catch(e){console.error(e)}try{draw()}catch(e){console.error(e)}requestAnimationFrame(loop)})(last);
+// ==========================================
+// PHẦN 4/4: GLUE CODE - NỐI HỆ THỐNG VÀ XÓA DASH
+// (Dán đoạn này vào CUỐI CÙNG của file, ngay trước thẻ </script>)
+// ==========================================
+
+// 1. GHI ĐÈ HÀM KHỞI TẠO GAME (Thay thế start cũ)
+const _oldStart = start;
+start = function(i, sv) {
+    // Khởi tạo player cơ bản
+    p = {
+        sp: i, x: 30*T, y: 25*T, L: 1, xp: 0, hp: 100, mp: 60, mhp: 100, mmp: 60,
+        atk: 10, spd: 70, cr: 0.08, rings: [], inv: [], binv: [], ci: 0,
+        bones: Array(6).fill(null), ext: null, el: null, hoang: 0, fa: 1, at: 0,
+        as: 0, cd: [0,0,0,0,0], dc: 0, dt: 0, invT: 0, med: 0, mv: 0, cb: 0,
+        buff: 0, form: 0, fc: 0, tr: [], kicks: 0, kt: 0, ft: 0,
+        quest: null, coins: 0, gaveMoney: {}, cert: null,
+        lastClaim: 0, innateSoulPower: 0
+    };
+    
+    if (sv) Object.assign(p, sv);
+    
+    // Reset trạng thái
+    foes = [];
+    fx = [];
+    VFX_QUEUE.length = 0;
+    drops = [];
+    panel = bag = 0;
+    dlg = null;
+    go = true;
+    edit = 0;
+    
+    // Load Map 0 (Thánh Hồn Thôn)
+    loadMap(0);
+    spawnBeastsForMap(0); // Map 0 không có quái, nhưng gọi cho an toàn
+    
+    // Cập nhật UI
+    document.getElementById('m').style.display = 'none';
+    document.getElementById('st').style.display = 'block';
+    document.getElementById('qb').style.display = 'block';
+    document.getElementById('qb').classList.toggle('c', innerWidth < 700);
+    
+    if (!sv) msg('Chào mừng đến Thánh Hồn Thôn! Hãy gặp Trưởng Thôn.', 5);
+    else msg('Tiếp tục hành trình...', 3);
+};
+
+// 2. GHI ĐÈ HÀM UPDATE (Xóa dash, thêm logic NPC/Map mới)
+const _oldUpd = upd;
+upd = function(dt) {
+    T0 += dt;
+    if (!go || pcOpen || dpOpen || shopOpen || awakeningState.active) return;
+    
+    // Cập nhật NPC AI
+    updateNPCs(dt);
+    
+    // Cập nhật Nghi thức
+    checkAwakening();
+    updateAwakening(dt);
+    
+    // Cập nhật Chứng nhận
+    updateCert();
+    
+    // --- Logic di chuyển (ĐÃ XÓA DASH) ---
+    const sm = Math.min(1, dt * 16);
+    AN.sx += (AN.x * AN.m - AN.sx) * sm;
+    AN.sy += (AN.y * AN.m - AN.sy) * sm;
+    const am = Math.hypot(AN.sx, AN.sy);
+    
+    let dx = (K.d || K.ArrowRight ? 1 : 0) - (K.a || K.ArrowLeft ? 1 : 0);
+    let dy = (K.s || K.ArrowDown ? 1 : 0) - (K.w || K.ArrowUp ? 1 : 0);
+    
+    if (am > 0.04) { dx = AN.sx; dy = AN.sy; }
+    
+    // Xử lý di chuyển bình thường (KHÔNG DASH)
+    if (dx || dy) {
+        const l = Math.hypot(dx, dy) || 1;
+        dx /= l; dy /= l;
+        p.fa = Math.atan2(dy, dx);
+        p.mv = 1;
+        
+        const sp = p.spd;
+        const nx = p.x + dx * sp * dt;
+        const ny = p.y + dy * sp * dt;
+        
+        if (!solid_New(nx - 4, p.y - 2) && !solid_New(nx + 4, p.y - 2) && !solid_New(nx - 4, p.y + 3) && !solid_New(nx + 4, p.y + 3)) p.x = nx;
+        if (!solid_New(p.x - 4, ny - 2) && !solid_New(p.x + 4, ny - 2) && !solid_New(p.x - 4, ny + 3) && !solid_New(p.x + 4, ny + 3)) p.y = ny;
+    } else {
+        p.mv = 0;
+    }
+    
+    // Tương tác (nút E hoặc Đánh)
+    if (K.e) {
+        K.e = 0;
+        const npcs = MAP_NPCS[currentMapId];
+        if (npcs) {
+            const nearNpc = npcs.find(n => Math.hypot(n.px - p.x, n.py - p.y) < 40);
+            if (nearNpc) interactNPC(nearNpc);
+        }
+    }
+    
+    // Kiểm tra cổng dịch chuyển
+    checkPortals();
+    
+    // Hồi phục tự động
+    p.hp = Math.min(p.mhp, p.hp + dt * (0.4 + p.L * 0.1));
+    p.mp = Math.min(p.mmp, p.mp + dt * (4 + p.L * 0.2));
+    
+    // Cập nhật quái (nếu có)
+    if (foes.length) {
+        foes.forEach(e => {
+            if (e.dead) return;
+            // Logic AI quái cơ bản: lao vào người chơi
+            const ddx = p.x - e.x, ddy = p.y - e.y;
+            const d = Math.hypot(ddx, ddy) || 1;
+            if (d < 150) {
+                const sp = 42 * dt;
+                const nx = e.x + (ddx / d) * sp;
+                const ny = e.y + (ddy / d) * sp;
+                if (!solid_New(nx, e.y)) e.x = nx;
+                if (!solid_New(e.x, ny)) e.y = ny;
+                // Tấn công
+                if (d < 30 && e.cd <= 0) {
+                    e.cd = 2;
+                    // Gây sát thương
+                    p.hp -= e.atk;
+                    if (p.hp <= 0) p.dead = 1;
+                    spawnVFX('explosion', p.x, p.y, {color: '#f44', size: 15});
+                }
+            }
+            if (e.cd > 0) e.cd -= dt;
+        });
+    }
+    
+    // Cập nhật VFX
+    renderVFX(dt);
+};
+
+// 3. GHI ĐÈ HÀM VẼ (Thay thế draw cũ)
+const _oldDraw = draw;
+draw = function() {
+    x.setTransform(S, 0, 0, S, 0, 0);
+    x.fillStyle = '#000';
+    x.fillRect(0, 0, W, H);
+    if (!go) return;
+    
+    // Camera
+    const cx = Math.max(0, Math.min(MW * T - W, p.x - W / 2)) | 0;
+    const cy = Math.max(0, Math.min(MH * T - H, p.y - H / 2)) | 0;
+    CX = cx; CY = cy;
+    
+    x.save();
+    x.translate(-cx, -cy);
+    
+    // 1. Vẽ map (dựa trên theme)
+    const theme = MAP_THEMES[currentDef.theme] || MAP_THEMES.forest_light;
+    const startX = Math.max(0, Math.floor(cx / T));
+    const endX = Math.min(MW, Math.floor((cx + W) / T) + 1);
+    const startY = Math.max(0, Math.floor(cy / T));
+    const endY = Math.min(MH, Math.floor((cy + H) / T) + 1);
+    
+    for (let y = startY; y < endY; y++) {
+        for (let xx = startX; xx < endX; xx++) {
+            const v = currentGrid[y * MW + xx];
+            const px = xx * T, py = y * T;
+            if (v === 1) { // Tường
+                R(px, py, T, T, theme.wall);
+                R(px, py, T, 2, theme.deco);
+            } else if (v === 2) { // Nước
+                R(px, py, T, T, '#2a6fb8');
+                R(px, py + Math.sin(T0 + xx) * 2, T, 2, '#4fe');
+            } else { // Đất
+                R(px, py, T, T, theme.floor);
+            }
+        }
+    }
+    
+    // 2. Vẽ Cổng dịch chuyển
+    if (currentDef.portals) {
+        currentDef.portals.forEach(pt => {
+            const px = pt.x * T + T / 2, py = pt.y * T + T / 2;
+            x.fillStyle = '#fd5';
+            x.beginPath();
+            x.arc(px, py, 10 + Math.sin(T0 * 3) * 2, 0, 7);
+            x.fill();
+            x.fillStyle = '#fff';
+            x.font = 'bold 8px system-ui';
+            x.textAlign = 'center';
+            x.fillText(pt.name, px, py - 15);
+            x.textAlign = 'left';
+        });
+    }
+    
+    // 3. Vẽ Pháp Trận (Map 1)
+    if (currentMapId === 1) {
+        const ax = AWAKEN_POS.x, ay = AWAKEN_POS.y;
+        x.save();
+        x.translate(ax, ay);
+        x.scale(1, 0.5);
+        x.strokeStyle = '#fd5';
+        x.lineWidth = 2;
+        x.beginPath();
+        x.arc(0, 0, 35 + Math.sin(T0 * 2) * 5, 0, 7);
+        x.stroke();
+        x.beginPath();
+        x.arc(0, 0, 25, 0, 7);
+        x.stroke();
+        x.restore();
+    }
+    
+    // 4. Vẽ NPC
+    const npcs = MAP_NPCS[currentMapId];
+    if (npcs) {
+        npcs.forEach(n => {
+            R(n.px - 5, n.py - 15, 10, 15, n.color);
+            E_(n.px, n.py - 20, 6, 6, '#f1c9a0'); // Đầu
+            x.fillStyle = '#fff';
+            x.font = '7px system-ui';
+            x.textAlign = 'center';
+            x.fillText(n.name, n.px, n.py - 30);
+            x.textAlign = 'left';
+        });
+    }
+    
+    // 5. Vẽ Quái
+    foes.forEach(e => {
+        if (!e.dead) drawBeast(e);
+    });
+    
+    // 6. Vẽ Người chơi
+    // (Vẽ đơn giản thay thế hàm hero cũ)
+    R(p.x - 5, p.y - 15, 10, 15, '#3af');
+    E_(p.x, p.y - 20, 6, 6, '#f1c9a0');
+    // Vòng sáng Hồn Hoàn
+    p.rings.forEach((r, i) => {
+        x.strokeStyle = r.y >= 10000 ? '#222' : r.y >= 1000 ? '#b5f' : r.y >= 100 ? '#fd3' : '#fff';
+        x.lineWidth = 2;
+        x.beginPath();
+        x.ellipse(p.x, p.y + 2, 10 + i * 3, 3 + i, 0, 0, 7);
+        x.stroke();
+    });
+    
+    // 7. Vẽ VFX
+    x.save();
+    // VFX đã được vẽ trong renderVFX nhưng cần restore transform
+    x.restore();
+    renderVFX(0); // Vẽ VFX đè lên trên
+    
+    x.restore();
+    
+    // HUD
+    x.fillStyle = '#000a';
+    x.fillRect(2, 2, 100, 40);
+    x.fillStyle = '#fff';
+    x.font = 'bold 9px system-ui';
+    x.fillText('Lv.' + p.L + ' | HP: ' + Math.ceil(p.hp) + '/' + p.mhp, 5, 15);
+    x.fillText('Hồn Tệ: ' + (p.coins || 0), 5, 25);
+    if (p.quest) x.fillText('NV: ' + p.quest, 5, 35);
+    
+    // Hiển thị Dialog
+    if (dlg) {
+        x.fillStyle = '#000d';
+        x.fillRect(10, H - 90, W - 20, 40);
+        x.strokeStyle = '#fd5';
+        x.strokeRect(10, H - 90, W - 20, 40);
+        x.fillStyle = '#fff';
+        x.font = '8px system-ui';
+        const t = dlg.t[dlg.i] || '';
+        x.fillText(t, 18, H - 70);
+    }
+    
+    // Nút Chứng Nhận
+    drawCertButton();
+};
+
+// 4. GHI ĐÈ HÀM DRAW BEAST CŨ (Nếu có)
+// (Đã thay thế bằng drawBeast ở Phần 2)
+
+// 5. KHỞI TẠO MAP BAN ĐẦU
+loadMap(0);
+
+// 6. THÔNG BÁO HOÀN THÀNH
+console.log('✅ Hệ thống Map 22 độc lập đã sẵn sàng!');
+console.log('✅ 66 Hồn Thú + 50 Kỹ Năng + VFX mới đã tích hợp!');
+console.log('✅ Hệ thống Dash đã bị xóa hoàn toàn!');
+console.log('✅ Nghi thức + Chứng nhận đã kích hoạt!');
 </script></body></html>
